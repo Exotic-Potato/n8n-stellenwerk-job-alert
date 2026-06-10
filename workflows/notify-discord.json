@@ -1,0 +1,43 @@
+{
+  "name": "Notify – Discord",
+  "nodes": [
+    {
+      "id": "trigger-called",
+      "name": "When called by another workflow",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [0, 0],
+      "parameters": {
+        "inputSource": "passthrough"
+      }
+    },
+    {
+      "id": "discord-send",
+      "name": "Send Discord message",
+      "type": "n8n-nodes-base.discord",
+      "typeVersion": 2,
+      "position": [220, 0],
+      "parameters": {
+        "authentication": "webhook",
+        "operation": "sendLegacy",
+        "content": "={{ $json.content }}",
+        "options": {}
+      },
+      "credentials": {
+        "discordWebhookApi": {
+          "id": "__DISCORD_CRED_ID__",
+          "name": "Discord Webhook – Job Alerts"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "When called by another workflow": {
+      "main": [[{ "node": "Send Discord message", "type": "main", "index": 0 }]]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Berlin"
+  }
+}

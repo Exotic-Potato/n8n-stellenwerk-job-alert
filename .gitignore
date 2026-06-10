@@ -1,0 +1,10 @@
+# Secrets / local config — never commit
+.env
+.env.*
+.mcp.json
+
+# OS / editor noise
+.DS_Store
+*.swp
+.idea/
+.vscode/

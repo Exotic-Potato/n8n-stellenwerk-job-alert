@@ -1,0 +1,91 @@
+{
+  "name": "Stellenwerk DUS – Fetch Jobs",
+  "nodes": [
+    {
+      "id": "trigger-called",
+      "name": "When called by another workflow",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [0, 0],
+      "parameters": {
+        "inputSource": "passthrough"
+      }
+    },
+    {
+      "id": "http-fetch-jobs",
+      "name": "Fetch jobs from stellenwerk API",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [220, 0],
+      "parameters": {
+        "method": "GET",
+        "url": "https://api.stellenwerk.production.uhhmg.cloud/api/v1/jobs",
+        "authentication": "none",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            { "name": "__locale", "value": "de" },
+            { "name": "filters[onlineAdProducts][portals][slug][$eq]", "value": "duesseldorf" },
+            { "name": "sort", "value": "releasedAt:desc" },
+            { "name": "pagination[pageSize]", "value": "100" }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "split-jobs",
+      "name": "Split out job items",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [440, 0],
+      "parameters": {
+        "fieldToSplitOut": "data",
+        "include": "noOtherFields",
+        "options": {}
+      }
+    },
+    {
+      "id": "set-normalize",
+      "name": "Normalize job fields",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [660, 0],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            { "id": "a-jobid", "name": "jobId", "value": "={{ $json.id }}", "type": "string" },
+            { "id": "a-title", "name": "title", "value": "={{ $json.attributes.title }}", "type": "string" },
+            { "id": "a-url", "name": "url", "value": "={{ 'https://www.stellenwerk.de/duesseldorf/' + $json.attributes.slug }}", "type": "string" },
+            { "id": "a-released", "name": "releasedAt", "value": "={{ $json.attributes.releasedAt }}", "type": "string" },
+            { "id": "a-desc", "name": "description", "value": "={{ ($json.attributes.description || '').replace(/<[^>]*>/g, ' ').replace(/\\s+/g, ' ').trim() }}", "type": "string" }
+          ]
+        },
+        "includeOtherFields": false,
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "When called by another workflow": {
+      "main": [[{ "node": "Fetch jobs from stellenwerk API", "type": "main", "index": 0 }]]
+    },
+    "Fetch jobs from stellenwerk API": {
+      "main": [[{ "node": "Split out job items", "type": "main", "index": 0 }]]
+    },
+    "Split out job items": {
+      "main": [[{ "node": "Normalize job fields", "type": "main", "index": 0 }]]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Berlin"
+  }
+}
